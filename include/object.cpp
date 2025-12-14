@@ -1,71 +1,20 @@
-#ifndef OBJECT_H
-#define OBJECT_H
+#include "object.h"
+#include "util.h"
 
-#include <vector>
-#include "util.hpp"
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
+
 #include <cmath>
-#include <glm/glm.hpp>
-#include <glm/gtc/matrix_transform.hpp>
-#include <glm/gtc/type_ptr.hpp>
+#include <iostream>
+#include <glm/gtc/matrix_access.hpp>
 
-class Object {
-    public:
-        unsigned int VBO, VAO, EBO, TPO;
-        std::vector<float> vertices;
-        std::vector<unsigned int> indices;
-        std::vector<float> textures;
-        unsigned int shaderProgram;
-        float textureAlpha;
 
-        glm::vec3 rotateVec;
-        glm::vec3 pos;
-
-        std::string vertexShaderPath;
-        std::string fragmentShaderPath;
-
-        Object(std::vector<float>& vertices, std::vector<unsigned int>& indices, glm::vec3 rotateVec, glm::vec3 pos);
-        void init();
-        void vertexShader(std::string filePath);
-        void fragmentShader(std::string filePath);
-        void addTextures(const char* texturePath, int height, int width, int nrChannels);
-        glm::mat4 getModel();
-        void setRotate(glm::vec3 rotateVec);
-        void setPos(glm::vec3 pos);
-        void render();
-};
-
-class Camera {
-    public:
-        glm::mat4 projection;
-        glm::vec3 pos;
-        float yaw, pitch;
-        float maxYaw, maxPitch;
-
-        Camera(float fov, float aspectRatio, float nearPlane, float farPlane, glm::vec3 pos, float maxYaw, float maxPitch);
-        void setPos(glm::vec3 pos);
-        void setYaw(float yaw);
-        void setPitch(float pitch);
-        void addPos(glm::vec3 pos);
-        void addYaw(float yaw);
-        void addPitch(float pitch);
-
-        glm::mat4 getView();
-};
-
-class ObjectManager {
-    private:
-        std::vector<Object*> listOfObjects;
-        Camera* camera;
-    public: 
-        void renderAll();
-        void addObject(Object* obj);
-        void setCamera(Camera* camera);
-
-};
+ObjectManager object_manager;
 
 void ObjectManager::renderAll() {
+    if(this->camera == NULL)
+        return;
+
     for(Object* object: listOfObjects) {
         
         glUseProgram(object->shaderProgram);
@@ -163,10 +112,10 @@ void Object::init() {
     glBindVertexArray(VAO);
     
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(float), vertices.data(), GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, this->vertices.size() * sizeof(float), this->vertices.data(), GL_STATIC_DRAW);
 
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(unsigned int), indices.data(), GL_STATIC_DRAW);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, this->indices.size() * sizeof(unsigned int), this->indices.data(), GL_STATIC_DRAW);
 
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
@@ -222,7 +171,7 @@ glm::mat4 Object::getModel() {
     return model;
 }
 
-Camera::Camera(float fov, float aspectRatio, float nearPlane, float farPlane, glm::vec3 pos, float maxYaw, float maxPitch) : pos(pos), maxYaw(maxYaw), maxPitch(maxPitch), yaw(0), pitch(0) {
+Camera::Camera(float fov, float aspectRatio, float nearPlane, float farPlane, glm::vec3 pos, float maxYaw, float maxPitch, float yaw, float pitch) : pos(pos), maxYaw(maxYaw), maxPitch(maxPitch), yaw(yaw), pitch(pitch) {
     this->projection = glm::perspective(glm::radians(fov), aspectRatio, nearPlane, farPlane);
 }
 
@@ -242,6 +191,12 @@ void Camera::setYaw(float yaw) {
         this->yaw = yaw;
     else
         this->yaw = std::max(std::min(yaw, this->maxYaw), -this->maxYaw);
+
+        
+    this->front.x = sin(glm::radians(yaw)) * cos(glm::radians(pitch));
+    front.y = sin(glm::radians(pitch));
+    front.z = -cos(glm::radians(yaw)) * cos(glm::radians(pitch));
+    front = glm::normalize(front);
 }
 
 void Camera::addPitch(float pitch) {
@@ -250,10 +205,31 @@ void Camera::addPitch(float pitch) {
 
 void Camera::addYaw(float yaw) {
     this->setYaw(this->yaw + yaw);
+    
 }
 
 void Camera::addPos(glm::vec3 pos) {
     this->pos += pos;
+}
+
+glm::mat4 Camera::lookAt(glm::vec3 pos, glm::vec3 target, glm::vec3 up) {
+    glm::mat4 mat(1.0f);
+    glm::vec3 directionVec = glm::normalize(pos - target); 
+    glm::vec3 rightVec = glm::normalize(glm::cross(directionVec, up));
+    glm::vec3 upVec = glm::normalize(glm::cross(rightVec, directionVec));
+    
+    glm::vec4 rightRow(rightVec, 0.0f);
+    glm::vec4 upRow(upVec, 0.0f);
+    glm::vec4 dirRow(directionVec, 0.0f);
+
+    mat = glm::row(mat, 0, rightRow);
+    mat = glm::row(mat, 1, upRow);
+    mat = glm::row(mat, 2, dirRow);
+
+    glm::mat4 posMat(1.0f);
+    posMat[3] = glm::vec4(-pos, 1.0f);
+
+    return mat * posMat;
 }
 
 glm::mat4 Camera::getView() {
@@ -265,5 +241,3 @@ glm::mat4 Camera::getView() {
  
     return glm::lookAt(this->pos, this->pos + front, glm::vec3(0, 1.0f, 0));
 }
-
-#endif

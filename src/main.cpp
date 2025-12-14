@@ -5,24 +5,23 @@
 #include <sstream>
 #include <string.h>
 #include <cassert>
-#include "object.hpp"
-#include "util.hpp"
+#include "object.h"
+#include "util.h"
+#include "script_handlers.h"
 #include <vector>
-
-
-#define WIDTH 800
-#define HEIGHT 600
-#define ASPECT_RATIO (float(WIDTH) / float(HEIGHT))
+#include "settings.h"
 
 void framebuffer_size_callback(GLFWwindow* window, int width, int height) {
     glViewport(0, 0, width, height);
 }
 
+
 void processInput(GLFWwindow *window) {
     if(glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
         glfwSetWindowShouldClose(window, true);
-}
 
+    run_inputs(GLFWwindow* window);
+}
 
 int main() {
     
@@ -72,8 +71,6 @@ int main() {
         0, 1, 2
     };
 
-    ObjectManager manager;
-
     Object temp = Object(verticesA, indicesA, glm::vec3(0, 0, 0), glm::vec3(0, 0, -1.0f));
     temp.vertexShader("shaders/vertex.glsl");
     temp.fragmentShader("shaders/frag.glsl");
@@ -86,22 +83,39 @@ int main() {
     tempB.init();
     tempB.addTextures("data/dirt.jpg", 512, 512, 3);
 
-    manager.addObject(&temp);
-    manager.addObject(&tempB);
+    object_manager.addObject(&temp);
+    object_manager.addObject(&tempB);
 
-    Camera camera = Camera(45.0f, ASPECT_RATIO, 0.1f, 100.0f, glm::vec3(0.0f, 0.0f, 1.0f), -1, 80.0f);
-    manager.setCamera(&camera);
+    // Run all setups
+    run_setups(window);
+
+    std::cout << num_scripts << std::endl;
+    float prevTime = glfwGetTime();
+    float currTime = glfwGetTime();
+
     while(!glfwWindowShouldClose(window)) {
+        currTime = glfwGetTime();
+        float delta_t = currTime - prevTime;
+
         processInput(window);
+        // Run script loops
+        run_loops(delta_t);
+
         
         glEnable(GL_DEPTH_TEST);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-        manager.renderAll();
+        object_manager.renderAll();
 
         glfwSwapBuffers(window);
         glfwPollEvents();
+
+        prevTime = currTime;
     }
+
+    
+    // Run script exits
+    run_exits();
 
     glfwTerminate();
 
