@@ -12,7 +12,7 @@ class Example {
         static Camera* camera;
         static void setup(GLFWwindow* window);
 
-        static void input(GLFwwindow* window);
+        static void input(GLFWwindow* window, float delta_t);
 
         static void loop(float delta_t);
 
@@ -39,14 +39,29 @@ void Example::exit() {
     free(camera);
 }
 
-void Example::input(GLFwwindow* window) {
+void Example::input(GLFWwindow* window, float delta_t) {
     if(glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
-        Example::camera->setPos(Example::camera->pos + glm::vec3(0, 0, ));
+        Example::camera->addPos(Example::camera->front * delta_t);
+    }
+    if(glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) {
+        Example::camera->addPos(-Example::camera->front * delta_t);
+    }
+
+    if(glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) {
+        Example::camera->addPos(Example::camera->right * delta_t);
+    }
+    if(glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) {
+        Example::camera->addPos(-Example::camera->right * delta_t);
+    }
+    if(glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS) {
+        Example::camera->addPos(Example::camera->up * delta_t);
+    }
+    if(glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS) {
+        Example::camera->addPos(-Example::camera->up * delta_t);
     }
 }
 
 void Example::loop(float delta_t) {
-    if(glfwGetKey())
 }
 
 void Example::mouse_callback(GLFWwindow* window, double xpos, double ypos) {

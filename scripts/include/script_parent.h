@@ -8,7 +8,7 @@
 class Script {
     public:
         static void setup(GLFWwindow* window);
-        static void input();
+        static void input(GLFWwindow*, float delta_t);
         static void loop(float delta_t);
         static void exit();
 };

@@ -38,7 +38,7 @@ class Object {
 class Camera {
     public:
         glm::mat4 projection;
-        glm::vec3 pos, direction, right;
+        glm::vec3 up, front, right, pos;
         float yaw, pitch;
         float maxYaw, maxPitch;
 

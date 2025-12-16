@@ -16,11 +16,11 @@ void framebuffer_size_callback(GLFWwindow* window, int width, int height) {
 }
 
 
-void processInput(GLFWwindow *window) {
+void processInput(GLFWwindow* window, float delta_t) {
     if(glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
         glfwSetWindowShouldClose(window, true);
 
-    run_inputs(GLFWwindow* window);
+    run_inputs(window, delta_t);
 }
 
 int main() {
@@ -97,7 +97,7 @@ int main() {
         currTime = glfwGetTime();
         float delta_t = currTime - prevTime;
 
-        processInput(window);
+        processInput(window, delta_t);
         // Run script loops
         run_loops(delta_t);
 

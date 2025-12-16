@@ -16,13 +16,13 @@ extern int num_scripts;
 struct script_handler {
     void (*on_setup)(GLFWwindow*);
     void (*on_loop)(float);
-    void (*on_input)(void);
+    void (*on_input)(GLFWwindow*, float);
     void (*on_exit)(void);
 };
 
 void setup_script_handler();
 
-void config_script(void (*on_setup)(GLFWwindow*), void (*on_loop)(float), void (*on_input)(void), void (*on_exit)(void));
+void config_script(void (*on_setup)(GLFWwindow*), void (*on_loop)(float), void (*on_input)(GLFWwindow*, float), void (*on_exit)(void));
 
 #define REGISTER_SCRIPT(NAME, ON_SETUP, ON_INPUT, ON_LOOP, ON_EXIT) \
     struct ScriptRegister_##NAME { \
@@ -38,4 +38,4 @@ void run_loops(float delta_t);
 
 void run_exits();
 
-void run_inputs();
+void run_inputs(GLFWwindow* window, float delta_t);

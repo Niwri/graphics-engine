@@ -11,7 +11,7 @@ void setup_script_handler() {
 
 }
 
-void config_script(void (*on_setup)(GLFWwindow*), void (*on_loop)(float), void (*on_input)(GLFWwindow*), void (*on_exit)(void)) {
+void config_script(void (*on_setup)(GLFWwindow*), void (*on_loop)(float), void (*on_input)(GLFWwindow*, float), void (*on_exit)(void)) {
     if(script_capacity == -1) {
         setup_script_handler();
 
@@ -43,7 +43,7 @@ void run_exits() {
         scripts[i].on_exit();
 }
 
-void run_inputs(GLFWwindow* window) {
+void run_inputs(GLFWwindow* window, float delta_t) {
     for(int i = 0; i < num_scripts; i++)
-        scripts[i].on_input(window);
+        scripts[i].on_input(window, delta_t);
 }

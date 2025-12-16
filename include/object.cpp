@@ -173,6 +173,16 @@ glm::mat4 Object::getModel() {
 
 Camera::Camera(float fov, float aspectRatio, float nearPlane, float farPlane, glm::vec3 pos, float maxYaw, float maxPitch, float yaw, float pitch) : pos(pos), maxYaw(maxYaw), maxPitch(maxPitch), yaw(yaw), pitch(pitch) {
     this->projection = glm::perspective(glm::radians(fov), aspectRatio, nearPlane, farPlane);
+    this->pos = glm::vec3(0, 0, 0);
+    this->up = glm::vec3(0, 1.0f, 0);
+
+    
+    this->front.x = sin(glm::radians(yaw)) * cos(glm::radians(pitch));
+    this->front.y = sin(glm::radians(pitch));
+    this->front.z = -cos(glm::radians(yaw)) * cos(glm::radians(pitch));
+    this->front = glm::normalize(front);
+
+    this->right = glm::normalize(glm::cross(-this->front, this->up));
 }
 
 void Camera::setPos(glm::vec3 pos) {
@@ -184,6 +194,12 @@ void Camera::setPitch(float pitch) {
         this->pitch = pitch;
     else
         this->pitch = std::max(std::min(pitch, this->maxPitch), -this->maxPitch);
+
+    this->front.x = sin(glm::radians(yaw)) * cos(glm::radians(pitch));
+    this->front.y = sin(glm::radians(pitch));
+    this->front.z = -cos(glm::radians(yaw)) * cos(glm::radians(pitch));
+    this->front = glm::normalize(front);
+    this->right = glm::normalize(glm::cross(this->front, up));
 }
 
 void Camera::setYaw(float yaw) {
@@ -191,12 +207,12 @@ void Camera::setYaw(float yaw) {
         this->yaw = yaw;
     else
         this->yaw = std::max(std::min(yaw, this->maxYaw), -this->maxYaw);
-
         
     this->front.x = sin(glm::radians(yaw)) * cos(glm::radians(pitch));
-    front.y = sin(glm::radians(pitch));
-    front.z = -cos(glm::radians(yaw)) * cos(glm::radians(pitch));
-    front = glm::normalize(front);
+    this->front.y = sin(glm::radians(pitch));
+    this->front.z = -cos(glm::radians(yaw)) * cos(glm::radians(pitch));
+    this->front = glm::normalize(front);
+    this->right = glm::normalize(glm::cross(this->front, up));
 }
 
 void Camera::addPitch(float pitch) {
@@ -233,11 +249,6 @@ glm::mat4 Camera::lookAt(glm::vec3 pos, glm::vec3 target, glm::vec3 up) {
 }
 
 glm::mat4 Camera::getView() {
-    glm::vec3 front;
-    front.x = sin(glm::radians(yaw)) * cos(glm::radians(pitch));
-    front.y = sin(glm::radians(pitch));
-    front.z = -cos(glm::radians(yaw)) * cos(glm::radians(pitch));
-    front = glm::normalize(front);
  
-    return glm::lookAt(this->pos, this->pos + front, glm::vec3(0, 1.0f, 0));
+    return glm::lookAt(this->pos, this->pos + this->front, this->up);;
 }
