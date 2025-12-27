@@ -28,8 +28,7 @@ void config_script(void (*on_setup)(GLFWwindow*), void (*on_loop)(float), void (
     struct ScriptRegister_##NAME { \
         ScriptRegister_##NAME() { config_script(ON_SETUP, ON_LOOP, ON_INPUT, ON_EXIT); } \
     }; \
-    ScriptRegister_##NAME _script_register_instance_##NAME;
-
+    inline ScriptRegister_##NAME _script_register_instance_##NAME;
 #endif
 
 void run_setups(GLFWwindow* window);

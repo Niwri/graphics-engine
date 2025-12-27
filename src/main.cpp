@@ -10,6 +10,7 @@
 #include "script_handlers.h"
 #include <vector>
 #include "settings.h"
+#include "basic_shapes/shapes.h"
 
 void framebuffer_size_callback(GLFWwindow* window, int width, int height) {
     glViewport(0, 0, width, height);
@@ -51,51 +52,52 @@ int main() {
     glViewport(0, 0, 800, 600);
     glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
 
-    std::vector<float> verticesA = {
-        0.5f, 0.5f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f,
-        0.5f,-0.5f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f,
-        -0.5f, 0.5f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f,
-    };
+    // std::vector<float> verticesA = {
+    //     0.5f, 0.5f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f,
+    //     0.5f,-0.5f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f,
+    //     -0.5f, 0.5f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f,
+    // };
 
-    std::vector<float> verticesB = {
-        0.5f,-0.5f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f,
-        -0.5f,-0.5f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f,
-        -0.5f, 0.5f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f,
-    };
+    // std::vector<float> verticesB = {
+    //     0.5f,-0.5f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f,
+    //     -0.5f,-0.5f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f,
+    //     -0.5f, 0.5f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f,
+    // };
     
-    std::vector<unsigned int> indicesA = { 
-        0, 1, 2
-    };
+    // std::vector<unsigned int> indicesA = { 
+    //     0, 1, 2
+    // };
 
-    std::vector<unsigned int> indicesB = {
-        0, 1, 2
-    };
+    // std::vector<unsigned int> indicesB = {
+    //     0, 1, 2
+    // };
 
-    Object temp = Object(verticesA, indicesA, glm::vec3(0, 0, 0), glm::vec3(0, 0, -1.0f));
-    temp.vertexShader("shaders/vertex.glsl");
-    temp.fragmentShader("shaders/frag.glsl");
-    temp.init();
-    temp.addTextures("data/dirt.jpg", 512, 512, 3);
+    // Object temp = Object(verticesA, indicesA, glm::vec3(0, 0, 0), glm::vec3(0, 0, -1.0f));
+    // temp.vertexShader("shaders/vertex.glsl");
+    // temp.fragmentShader("shaders/frag.glsl");
+    // temp.init();
+    // temp.addTextures("data/dirt.jpg");
 
-    Object tempB = Object(verticesB, indicesB, glm::vec3(0, 0, 0), glm::vec3(0, 0, -1.0f));
-    tempB.vertexShader("shaders/vertex.glsl");
-    tempB.fragmentShader("shaders/frag.glsl");
-    tempB.init();
-    tempB.addTextures("data/dirt.jpg", 512, 512, 3);
+    // Object tempB = Object(verticesB, indicesB, glm::vec3(0, 0, 0), glm::vec3(0, 0, -1.0f));
+    // tempB.vertexShader("shaders/vertex.glsl");
+    // tempB.fragmentShader("shaders/frag.glsl");
+    // tempB.init();
+    // tempB.addTextures("data/dirt.jpg");
 
-    object_manager.addObject(&temp);
-    object_manager.addObject(&tempB);
+    // object_manager.addObject(&temp);
+    // object_manager.addObject(&tempB);
+    
 
     // Run all setups
     run_setups(window);
 
     std::cout << num_scripts << std::endl;
-    float prevTime = glfwGetTime();
-    float currTime = glfwGetTime();
+    double prevTime = glfwGetTime();
+    double currTime = glfwGetTime();
 
     while(!glfwWindowShouldClose(window)) {
         currTime = glfwGetTime();
-        float delta_t = currTime - prevTime;
+        float delta_t = static_cast<float>(currTime - prevTime);
 
         processInput(window, delta_t);
         // Run script loops

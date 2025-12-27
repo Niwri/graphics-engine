@@ -10,10 +10,16 @@ elseif(UNIX)
     set(EXECUTABLE_NAME graphics_engine.exe)
 endif()
 
-file(GLOB SRC_FILES src/*.cpp src/*.c include/*.cpp include/*.c)
-file(GLOB SCRIPT_FILES scripts/src/*.cpp scripts/src/*.c scripts/include/*.cpp scripts/include/*.c)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-add_executable(${EXECUTABLE_NAME} ${SRC_FILES} ${SCRIPT_FILES})
+file(GLOB_RECURSE SRC__RECUR_FILES src/**/*.cpp src/**/*.c include/**/*.cpp include/**/*.c)
+file(GLOB_RECURSE SCRIPT_RECUR_FILES scripts/src/**/*.cpp scripts/src/**/*.c scripts/include/**/*.cpp scripts/include/**/*.c)
+
+file(GLOB_RECURSE SRC_FILES src/*.cpp src/*.c include/*.cpp include/*.c)
+file(GLOB_RECURSE SCRIPT_FILES scripts/src/*.cpp scripts/src/*.c scripts/include/*.cpp scripts/include/*.c)
+
+add_executable(${EXECUTABLE_NAME} ${SRC_FILES} ${SCRIPT_FILES} ${SRC_RECUR_FILES} ${SCRIPT_RECUR_FILES})
 
 target_include_directories(${EXECUTABLE_NAME} PRIVATE include scripts/include)
 if(WIN32)

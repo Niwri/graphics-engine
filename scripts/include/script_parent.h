@@ -4,6 +4,7 @@
 #include "script_handlers.h"
 #include "settings.h"
 #include "object.h"
+#include "basic_shapes/shapes.h"
 
 class Script {
     public:

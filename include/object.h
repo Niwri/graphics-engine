@@ -1,38 +1,34 @@
 #ifndef OBJECT_H
 #define OBJECT_H
 
-#include <glm/glm.hpp>
-#include <glm/gtc/matrix_transform.hpp>
-#include <glm/gtc/type_ptr.hpp>
-#include "glad.h"
-#include <GLFW/glfw3.h>
 #include <vector>
 #include <string>
+#include "light.h"
 
 class Object {
     public:
         unsigned int VBO, VAO, EBO, TPO;
         std::vector<float> vertices;
         std::vector<unsigned int> indices;
-        std::vector<float> textures;
         unsigned int shaderProgram;
         float textureAlpha;
 
+        glm::vec3 color;
         glm::vec3 rotateVec;
         glm::vec3 pos;
 
         std::string vertexShaderPath;
         std::string fragmentShaderPath;
 
-        Object(std::vector<float>& vertices, std::vector<unsigned int>& indices, glm::vec3 rotateVec, glm::vec3 pos);
-        void init();
-        void vertexShader(std::string filePath);
-        void fragmentShader(std::string filePath);
-        void addTextures(const char* texturePath, int height, int width, int nrChannels);
-        glm::mat4 getModel();
-        void setRotate(glm::vec3 rotateVec);
-        void setPos(glm::vec3 pos);
-        void render();
+        Object(glm::vec3 rotateVec = glm::vec3(0, 0, 0), glm::vec3 pos = glm::vec3(0, 0, 0), glm::vec3 color = glm::vec3(0.5f, 0.5f, 0.5f), const std::vector<float> vertices = std::vector<float>(), const std::vector<unsigned int> indices = std::vector<unsigned int>());
+        void init(); // Creates the buffers, arrays, and shaders. Needs to have the vertices and indices pre-defined
+        void vertexShader(std::string filePath); // Creates a vertex shader with the given shader file
+        void fragmentShader(std::string filePath); // Creates a fragment shader with the given shader file
+        void addTextures(const char* texturePath); // Specifies a UV texture file
+        glm::mat4 getModel(); // Gets the model matrix for view projection using the rotation and position values
+        void setRotate(glm::vec3 rotateVec); // Sets the object local rotation 
+        void setPos(glm::vec3 pos); // Sets the object global position
+        void render(); // Renders the object 
 };
 
 class Camera {
@@ -57,11 +53,15 @@ class Camera {
 
 class ObjectManager {
     private:
-        std::vector<Object*> listOfObjects;
+        std::vector<Object*> objects;
+        std::vector<PointLight*> point_lights;
+        std::vector<DirectionalLight*> dir_lights;
         Camera* camera;
     public: 
         void renderAll();
         void addObject(Object* obj);
+        void addPointLight(PointLight* light);
+        void addDirectionalLight(DirectionalLight* light);
         void setCamera(Camera* camera);
 
 };

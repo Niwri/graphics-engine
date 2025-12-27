@@ -15,9 +15,13 @@ void ObjectManager::renderAll() {
     if(this->camera == NULL)
         return;
 
-    for(Object* object: listOfObjects) {
+    for(Object* object: objects) {
         
         glUseProgram(object->shaderProgram);
+
+        
+        int colorLoc = glGetUniformLocation(object->shaderProgram, "color");
+        glUniform3fv(colorLoc, 1, glm::value_ptr(object->color));
 
         int textureAlphaLoc = glGetUniformLocation(object->shaderProgram, "colorMix");
         glUniform1f(textureAlphaLoc, object->textureAlpha);
@@ -40,7 +44,15 @@ void ObjectManager::renderAll() {
 }
 
 void ObjectManager::addObject(Object* object) {
-    this->listOfObjects.push_back(object);
+    this->objects.push_back(object);
+}
+
+void ObjectManager::addPointLight(PointLight* light) {
+    this->point_lights.push_back(light);
+}
+
+void ObjectManager::addDirectionalLight(DirectionalLight* light) {
+    this->dir_lights.push_back(light);
 }
 
 void ObjectManager::setCamera(Camera* camera) {
@@ -48,7 +60,7 @@ void ObjectManager::setCamera(Camera* camera) {
 }
 
 
-Object::Object(std::vector<float>& vertices, std::vector<unsigned int>& indices, glm::vec3 rotate, glm::vec3 pos) : rotateVec(rotate), pos(pos) {
+Object::Object(glm::vec3 rotate, glm::vec3 pos, glm::vec3 color, const std::vector<float> vertices, const std::vector<unsigned int> indices) : rotateVec(rotate), pos(pos), color(color) {
     this->vertices = std::vector<float>(vertices);
     this->indices = std::vector<unsigned int>(indices);
     this->textureAlpha = 0;
@@ -76,7 +88,7 @@ void Object::init() {
     if(!success) {
         glGetShaderInfoLog(vertexShader, 512, NULL, infoLog);
         std::cout << "ERROR::SHADER::VERTEX::COMPILATION_FAILED\n" << infoLog << std::endl;
-        assert(success == true);
+        assert(success == 1);
     }
     
     std::string fragmentShaderSourceStr = readFileContents(this->fragmentShaderPath);
@@ -88,7 +100,7 @@ void Object::init() {
     if(!success) {
         glGetShaderInfoLog(fragmentShader, 512, NULL, infoLog);
         std::cout << "ERROR::SHADER::FRAGMENT:COMPILATION_FAILED\n" << infoLog << std::endl;
-        assert(success == true);
+        assert(success == 1);
     }
 
     shaderProgram = glCreateProgram();
@@ -99,7 +111,7 @@ void Object::init() {
     glGetProgramiv(shaderProgram, GL_LINK_STATUS, &success);
     if(!success) {
         glGetProgramInfoLog(shaderProgram, 512, NULL, infoLog);
-        assert(success == true);
+        assert(success == 1);
     }
     glDeleteShader(vertexShader);
     glDeleteShader(fragmentShader);
@@ -130,18 +142,22 @@ void Object::init() {
     glBindVertexArray(0);
 }
 
-void Object::addTextures(const char* texturePath, int height, int width, int nrChannels) {
+void Object::addTextures(const char* texturePath) {
     glGenTextures(1, &(this->TPO));
     glBindTexture(GL_TEXTURE_2D, this->TPO);
 
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
+    int height, width, nrChannels;
+
     unsigned char *data = stbi_load(texturePath, &width, &height, &nrChannels, 0);
+
+    GLenum format = (nrChannels == 4) ? GL_RGBA : GL_RGB;
     if(data) {
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data);
+        glTexImage2D(GL_TEXTURE_2D, 0, format, width, height, 0, format, GL_UNSIGNED_BYTE, data);
         glGenerateMipmap(GL_TEXTURE_2D);
         this->textureAlpha = 1.0f;
     } else {

@@ -33,6 +33,12 @@ void Example::setup(GLFWwindow* window) {
     object_manager.setCamera(camera);
 
     glfwSetCursorPosCallback(window, Example::mouse_callback);
+    
+    Cube temp = Cube(1, 1, glm::vec3(0, 0, 0), glm::vec3(0, 0, 0), glm::vec3(0.5f, 0.5f, 0.5f), "data/dice.jpg");
+    PointLight light = PointLight(0.2f, glm::vec3(-5, -5, -5), glm::vec3(1.0f, 0.65f, 0));
+    object_manager.addObject(&temp);
+    object_manager.addPointLight(&light);
+    
 }
 
 void Example::exit() {
@@ -71,8 +77,8 @@ void Example::mouse_callback(GLFWwindow* window, double xpos, double ypos) {
         Example::prevXpos = xpos;
     }
 
-    double deltaX = xpos - prevXpos;
-    double deltaY = prevYpos - ypos;
+    float deltaX = static_cast<float>(xpos - prevXpos);
+    float deltaY = static_cast<float>(prevYpos - ypos);
 
     Example::prevXpos = xpos;
     Example::prevYpos = ypos;
@@ -84,8 +90,8 @@ void Example::mouse_callback(GLFWwindow* window, double xpos, double ypos) {
     }
 
     if(isPressed) {
-        Example::camera->addYaw(deltaX / 180.0 * M_PI);
-        Example::camera->addPitch(deltaY / 180.0 * M_PI);
+        Example::camera->addYaw(deltaX / 180.0f * static_cast<float>(M_PI));
+        Example::camera->addPitch(deltaY / 180.0f * static_cast<float>(M_PI));
     }
 
     if(!isPressed && Example::pressed) {
