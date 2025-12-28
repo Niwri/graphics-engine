@@ -4,8 +4,13 @@
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
 
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/type_ptr.hpp>
+#include "glad.h"
+#include <GLFW/glfw3.h>
 #include <cmath>
 #include <iostream>
+#include <fstream>
 #include <glm/gtc/matrix_access.hpp>
 
 /***
@@ -26,8 +31,17 @@ void ObjectManager::renderAll() {
         
         glUseProgram(object->shader_program);
         
-        int color_loc = glGetUniformLocation(object->shader_program, "color");
-        glUniform3fv(color_loc, 1, glm::value_ptr(object->color));
+        int color_loc = glGetUniformLocation(object->shader_program, "Ka");
+        glUniform3fv(color_loc, 1, glm::value_ptr(object->mat.Ka));
+        
+        int spec_loc = glGetUniformLocation(object->shader_program, "Ks");
+        glUniform3fv(spec_loc, 1, glm::value_ptr(object->mat.Ks));
+        
+        int diff_loc = glGetUniformLocation(object->shader_program, "Kd");
+        glUniform3fv(diff_loc, 1, glm::value_ptr(object->mat.Kd));
+
+        int phong_exp_loc = glGetUniformLocation(object->shader_program, "p");
+        glUniform1f(phong_exp_loc, object->mat.p);
 
         int texture_alphaLoc = glGetUniformLocation(object->shader_program, "colorMix");
         glUniform1f(texture_alphaLoc, object->texture_alpha);
@@ -101,11 +115,16 @@ void ObjectManager::free() {
  */
 
 
-Object::Object(glm::vec3 rotate, glm::vec3 pos, glm::vec3 color, const std::vector<float> vertices, const std::vector<unsigned int> indices) : rotate_vec(rotate), pos(pos), color(color) {
+Object::Object(glm::vec3 rotate, glm::vec3 pos, const std::vector<float> vertices, const std::vector<unsigned int> indices) : rotate_vec(rotate), pos(pos) {
     this->vertices = std::vector<float>(vertices);
     this->indices = std::vector<unsigned int>(indices);
     this->texture_alpha = 0;
-    this->tex = {0.1f, 0.1f, 0.1f};
+    this->mat = {
+        glm::vec3(0.1f, 0.1f, 0.1f),
+        glm::vec3(0.1f, 0.1f, 0.1f),
+        glm::vec3(0.1f, 0.1f, 0.1f),
+        1,
+    };
 }
 
 void Object::vertexShader(std::string filePath) {
@@ -211,7 +230,37 @@ void Object::addTexture(const char* texture_path) {
 }
 
 void Object::addMaterial(const char* material_path) {
+    std::ifstream material_file(material_path);
+    if(!material_file) {
+        std::cerr << "Unable to open file " << material_path << std::endl;
+        return;
+    }
 
+    std::string line;
+    while(std::getline(material_file, line)) {
+        std::vector<std::string> words = split(line, ' ');
+        if(words[0] == "Kd")
+            this->mat.Kd = glm::vec3(
+                std::stof(words[1]),
+                std::stof(words[2]),
+                std::stof(words[3])
+            );
+        else if(words[0] == "Ka")
+            this->mat.Ka = glm::vec3(
+                std::stof(words[1]),
+                std::stof(words[2]),
+                std::stof(words[3])
+            );
+        else if(words[0] == "Ks")
+            this->mat.Ks = glm::vec3(
+                std::stof(words[1]),
+                std::stof(words[2]),
+                std::stof(words[3])
+            );
+        else if(words[0] == "Ns")
+            this->mat.p = std::stof(words[1]);
+
+    }
 }
 
 void Object::setPos(glm::vec3 pos) {
@@ -230,6 +279,10 @@ glm::mat4 Object::getModel() {
     model = glm::translate(glm::mat4(1.0f), this->pos) * rotate_z * rotate_y * rotate_x;
 
     return model;
+}
+
+void Object::setMaterial(struct Material mat) {
+    this->mat = mat;
 }
 
 /***

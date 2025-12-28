@@ -1,6 +1,14 @@
 #include "cube.h"
+#include <iostream> 
 
-Cube::Cube(double width, double height, glm::vec3 pos, glm::vec3 rotate, glm::vec3 color, std::string texturePath) : Object(rotate, pos, color) {
+Cube::Cube(
+    double width, 
+    double height, 
+    glm::vec3 pos, 
+    glm::vec3 rotate, 
+    std::string texturePath,
+    std::string materialPath
+) : Object(rotate, pos) {
 
     this->vertices = {
         // Above bottom-left corner 
@@ -78,9 +86,12 @@ Cube::Cube(double width, double height, glm::vec3 pos, glm::vec3 rotate, glm::ve
     this->fragmentShader("shaders/frag.glsl");
     this->init();
 
-    if(texturePath.length() == 0)
-        return;
+    if(texturePath.length() > 0)
+        addTexture(texturePath.c_str());
+    
+    if(materialPath.length() > 0)
+        addMaterial(materialPath.c_str());
 
-    addTexture(texturePath.c_str());
+    std::cout << this->mat.Ka.x << " " << this->mat.Kd.x << " " << this->mat.p << std::endl;
 
 } 

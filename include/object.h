@@ -4,7 +4,7 @@
 #include <vector>
 #include <string>
 #include "light.h"
-#include "texture.h"
+#include "material.h"
 
 class Object {
     public:
@@ -14,24 +14,24 @@ class Object {
         unsigned int shader_program;
         float texture_alpha;
 
-        glm::vec3 color;
         glm::vec3 rotate_vec;
         glm::vec3 pos;
 
-        struct Texture tex;
+        struct Material mat;
 
         std::string vertex_shader_path;
         std::string fragment_shader_path;
 
-        Object(glm::vec3 rotateVec = glm::vec3(0, 0, 0), glm::vec3 pos = glm::vec3(0, 0, 0), glm::vec3 color = glm::vec3(0.5f, 0.5f, 0.5f), const std::vector<float> vertices = std::vector<float>(), const std::vector<unsigned int> indices = std::vector<unsigned int>());
+        Object(glm::vec3 rotateVec = glm::vec3(0, 0, 0), glm::vec3 pos = glm::vec3(0, 0, 0), const std::vector<float> vertices = std::vector<float>(), const std::vector<unsigned int> indices = std::vector<unsigned int>());
         void init(); // Creates the buffers, arrays, and shaders. Needs to have the vertices and indices pre-defined
-        void vertexShader(std::string filePath); // Creates a vertex shader with the given shader file
-        void fragmentShader(std::string filePath); // Creates a fragment shader with the given shader file
+        void vertexShader(std::string file_path); // Creates a vertex shader with the given shader file
+        void fragmentShader(std::string file_path); // Creates a fragment shader with the given shader file
         void addTexture(const char* texturePath); // Specifies a UV texture file
         void addMaterial(const char* materialPath); // Speecifies the .mtl file path
         glm::mat4 getModel(); // Gets the model matrix for view projection using the rotation and position values
         void setRotate(glm::vec3 rotateVec); // Sets the object local rotation 
         void setPos(glm::vec3 pos); // Sets the object global position
+        void setMaterial(struct Material mat);
         void render(); // Renders the object 
 };
 

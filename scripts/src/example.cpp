@@ -34,8 +34,15 @@ void Example::setup(GLFWwindow* window) {
 
     glfwSetCursorPosCallback(window, Example::mouse_callback);
     
-    Cube* temp = new Cube(1, 1, glm::vec3(0, 0, 0), glm::vec3(0, 0, 0), glm::vec3(0.5f, 0.5f, 0.5f), "data/dice.jpg");
-    PointLight* light = new PointLight(0.8f, glm::vec3(-1.1, 0, 0), glm::vec3(1.0f, 0.65f, 0));
+    Cube* temp = new Cube(1, 1, glm::vec3(0, 0, 0), glm::vec3(0, 0, 0), "data/dice.jpg", "data/dice.mtl");
+    // temp->setMaterial({
+    //     glm::vec3(0.5f, 0.5f, 0.5f),
+    //     glm::vec3(0.5f, 0.5f, 0.5f),
+    //     glm::vec3(0.5f, 0.5f, 0.5f),
+    //     1.0,
+    // });
+
+    PointLight* light = new PointLight(0.3f, glm::vec3(-1.1, 0, 0), glm::vec3(1.0f, 0.65f, 0));
     object_manager.addObject(temp);
     object_manager.addPointLight(light);
     
