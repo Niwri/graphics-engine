@@ -71,7 +71,7 @@ Cube::Cube(double width, double height, glm::vec3 pos, glm::vec3 rotate, glm::ve
         15, 21, 18,
     };
 
-    this->textureAlpha = 0;
+    this->texture_alpha = 0;
 
     
     this->vertexShader("shaders/vertex.glsl");
@@ -81,6 +81,6 @@ Cube::Cube(double width, double height, glm::vec3 pos, glm::vec3 rotate, glm::ve
     if(texturePath.length() == 0)
         return;
 
-    addTextures(texturePath.c_str());
+    addTexture(texturePath.c_str());
 
 } 

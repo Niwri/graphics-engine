@@ -88,6 +88,8 @@ int main() {
     // object_manager.addObject(&tempB);
     
 
+    // Cube temp = Cube(1, 1, glm::vec3(0, 0, 0), glm::vec3(0, 0, 0), glm::vec3(0.5f, 0.5f, 0.5f), "data/dice.jpg");
+    // object_manager.addObject(&temp);
     // Run all setups
     run_setups(window);
 
@@ -118,6 +120,8 @@ int main() {
     
     // Run script exits
     run_exits();
+
+    object_manager.free();
 
     glfwTerminate();
 

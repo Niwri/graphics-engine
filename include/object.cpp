@@ -8,6 +8,12 @@
 #include <iostream>
 #include <glm/gtc/matrix_access.hpp>
 
+/***
+ * 
+ * OBJECT MANAGER CLASS
+ * 
+ */
+
 
 ObjectManager object_manager;
 
@@ -15,25 +21,43 @@ void ObjectManager::renderAll() {
     if(this->camera == NULL)
         return;
 
+    // TODO: Check if the for-loop is getting optimized for multi-processing. Otherwise, multi-process it
     for(Object* object: objects) {
         
-        glUseProgram(object->shaderProgram);
-
+        glUseProgram(object->shader_program);
         
-        int colorLoc = glGetUniformLocation(object->shaderProgram, "color");
-        glUniform3fv(colorLoc, 1, glm::value_ptr(object->color));
+        int color_loc = glGetUniformLocation(object->shader_program, "color");
+        glUniform3fv(color_loc, 1, glm::value_ptr(object->color));
 
-        int textureAlphaLoc = glGetUniformLocation(object->shaderProgram, "colorMix");
-        glUniform1f(textureAlphaLoc, object->textureAlpha);
+        int texture_alphaLoc = glGetUniformLocation(object->shader_program, "colorMix");
+        glUniform1f(texture_alphaLoc, object->texture_alpha);
 
-        int projectionLoc = glGetUniformLocation(object->shaderProgram, "projection");
-        glUniformMatrix4fv(projectionLoc, 1, GL_FALSE, glm::value_ptr(this->camera->projection));
+        int projection_loc = glGetUniformLocation(object->shader_program, "projection");
+        glUniformMatrix4fv(projection_loc, 1, GL_FALSE, glm::value_ptr(this->camera->projection));
 
-        int viewLoc = glGetUniformLocation(object->shaderProgram, "view");
-        glUniformMatrix4fv(viewLoc, 1, GL_FALSE, glm::value_ptr(this->camera->getView()));
+        int view_loc = glGetUniformLocation(object->shader_program, "view");
+        glUniformMatrix4fv(view_loc, 1, GL_FALSE, glm::value_ptr(this->camera->getView()));
 
-        int modelLoc = glGetUniformLocation(object->shaderProgram, "model");
-        glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(object->getModel()));
+        int model_loc = glGetUniformLocation(object->shader_program, "model");
+        glUniformMatrix4fv(model_loc, 1, GL_FALSE, glm::value_ptr(object->getModel()));
+
+        int num_point_lights_loc = glGetUniformLocation(object->shader_program, "numPointLights");
+        glUniform1i(num_point_lights_loc, this->point_lights.size()); 
+
+        for(int i = 0; i < this->point_lights.size(); i++) {
+            char var_name[64];
+            sprintf(var_name, "pointLights[%d].color", i);
+            int point_light_color_loc = glGetUniformLocation(object->shader_program, var_name);
+            glUniform3fv(point_light_color_loc, 1, glm::value_ptr(this->point_lights[i]->color));
+        
+            sprintf(var_name, "pointLights[%d].intensity", i);
+            int point_light_intensity_loc = glGetUniformLocation(object->shader_program, var_name);
+            glUniform1f(point_light_intensity_loc, this->point_lights[i]->intensity);
+        
+            sprintf(var_name, "pointLights[%d].position", i);
+            int point_light_pos_loc = glGetUniformLocation(object->shader_program, var_name);
+            glUniform3fv(point_light_pos_loc, 1, glm::value_ptr(this->point_lights[i]->pos));
+        }
 
         glBindVertexArray(object->VAO);
         glBindTexture(GL_TEXTURE_2D, object->TPO);
@@ -59,19 +83,37 @@ void ObjectManager::setCamera(Camera* camera) {
     this->camera = camera;
 }
 
+void ObjectManager::free() {
+    for(int i = 0; i < objects.size(); i++)
+        delete objects[i];
+    
+    for(int i = 0; i < point_lights.size(); i++)
+        delete point_lights[i];
 
-Object::Object(glm::vec3 rotate, glm::vec3 pos, glm::vec3 color, const std::vector<float> vertices, const std::vector<unsigned int> indices) : rotateVec(rotate), pos(pos), color(color) {
+    for(int i = 0; i < dir_lights.size(); i++)
+        delete dir_lights[i];
+}
+
+/***
+ * 
+ * OBJECT CLASS
+ * 
+ */
+
+
+Object::Object(glm::vec3 rotate, glm::vec3 pos, glm::vec3 color, const std::vector<float> vertices, const std::vector<unsigned int> indices) : rotate_vec(rotate), pos(pos), color(color) {
     this->vertices = std::vector<float>(vertices);
     this->indices = std::vector<unsigned int>(indices);
-    this->textureAlpha = 0;
+    this->texture_alpha = 0;
+    this->tex = {0.1f, 0.1f, 0.1f};
 }
 
 void Object::vertexShader(std::string filePath) {
-    this->vertexShaderPath = filePath;
+    this->vertex_shader_path = filePath;
 }
 
 void Object::fragmentShader(std::string filePath) {
-    this->fragmentShaderPath = filePath;
+    this->fragment_shader_path = filePath;
 }
 
 void Object::init() {
@@ -79,7 +121,7 @@ void Object::init() {
     int success;
     char infoLog[512];
 
-    std::string vertexShaderSourceStr = readFileContents(this->vertexShaderPath);
+    std::string vertexShaderSourceStr = readFileContents(this->vertex_shader_path);
     const char *vertexShaderSource = vertexShaderSourceStr.c_str();
     unsigned int vertexShader = glCreateShader(GL_VERTEX_SHADER);
     glShaderSource(vertexShader, 1, &vertexShaderSource, NULL);
@@ -91,7 +133,7 @@ void Object::init() {
         assert(success == 1);
     }
     
-    std::string fragmentShaderSourceStr = readFileContents(this->fragmentShaderPath);
+    std::string fragmentShaderSourceStr = readFileContents(this->fragment_shader_path);
     const char* fragmentShaderSource = fragmentShaderSourceStr.c_str();
     unsigned int fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
     glShaderSource(fragmentShader, 1, &fragmentShaderSource, NULL);
@@ -103,19 +145,18 @@ void Object::init() {
         assert(success == 1);
     }
 
-    shaderProgram = glCreateProgram();
-    glAttachShader(shaderProgram, vertexShader);
-    glAttachShader(shaderProgram, fragmentShader);
-    glLinkProgram(shaderProgram);
+    shader_program = glCreateProgram();
+    glAttachShader(shader_program, vertexShader);
+    glAttachShader(shader_program, fragmentShader);
+    glLinkProgram(shader_program);
 
-    glGetProgramiv(shaderProgram, GL_LINK_STATUS, &success);
+    glGetProgramiv(shader_program, GL_LINK_STATUS, &success);
     if(!success) {
-        glGetProgramInfoLog(shaderProgram, 512, NULL, infoLog);
+        glGetProgramInfoLog(shader_program, 512, NULL, infoLog);
         assert(success == 1);
     }
     glDeleteShader(vertexShader);
     glDeleteShader(fragmentShader);
-
 
     glGenBuffers(1, &(this->VBO));
     glGenBuffers(1, &(this->EBO));
@@ -138,11 +179,11 @@ void Object::init() {
     glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(6* sizeof(float)));
     glEnableVertexAttribArray(2);
 
-    glUseProgram(shaderProgram);
+    glUseProgram(shader_program);
     glBindVertexArray(0);
 }
 
-void Object::addTextures(const char* texturePath) {
+void Object::addTexture(const char* texture_path) {
     glGenTextures(1, &(this->TPO));
     glBindTexture(GL_TEXTURE_2D, this->TPO);
 
@@ -151,15 +192,15 @@ void Object::addTextures(const char* texturePath) {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
-    int height, width, nrChannels;
+    int height, width, nr_channels;
 
-    unsigned char *data = stbi_load(texturePath, &width, &height, &nrChannels, 0);
+    unsigned char *data = stbi_load(texture_path, &width, &height, &nr_channels, 0);
 
-    GLenum format = (nrChannels == 4) ? GL_RGBA : GL_RGB;
+    GLenum format = (nr_channels == 4) ? GL_RGBA : GL_RGB;
     if(data) {
         glTexImage2D(GL_TEXTURE_2D, 0, format, width, height, 0, format, GL_UNSIGNED_BYTE, data);
         glGenerateMipmap(GL_TEXTURE_2D);
-        this->textureAlpha = 1.0f;
+        this->texture_alpha = 1.0f;
     } else {
         std::cout << "Failed to load texture" << std::endl;
     }
@@ -169,23 +210,34 @@ void Object::addTextures(const char* texturePath) {
     
 }
 
+void Object::addMaterial(const char* material_path) {
+
+}
+
 void Object::setPos(glm::vec3 pos) {
     this->pos = pos;
 }
 
 void Object::setRotate(glm::vec3 rotate) {
-    this->rotateVec = rotate;
+    this->rotate_vec = rotate;
 }
 
 glm::mat4 Object::getModel() {
     glm::mat4 model = glm::mat4(1.0f);
-    glm::mat4 rotateX = glm::rotate(glm::mat4(1.0f), glm::radians(this->rotateVec.x), glm::vec3(1.0f, 0.0f, 0.0f));
-    glm::mat4 rotateY = glm::rotate(glm::mat4(1.0f), glm::radians(this->rotateVec.y), glm::vec3(0.0f, 1.0f, 0.0f));
-    glm::mat4 rotateZ = glm::rotate(glm::mat4(1.0f), glm::radians(this->rotateVec.z), glm::vec3(0.0f, 0.0f, 1.0f));
-    model = glm::translate(glm::mat4(1.0f), this->pos) * rotateZ * rotateY * rotateX;
+    glm::mat4 rotate_x = glm::rotate(glm::mat4(1.0f), glm::radians(this->rotate_vec.x), glm::vec3(1.0f, 0.0f, 0.0f));
+    glm::mat4 rotate_y = glm::rotate(glm::mat4(1.0f), glm::radians(this->rotate_vec.y), glm::vec3(0.0f, 1.0f, 0.0f));
+    glm::mat4 rotate_z = glm::rotate(glm::mat4(1.0f), glm::radians(this->rotate_vec.z), glm::vec3(0.0f, 0.0f, 1.0f));
+    model = glm::translate(glm::mat4(1.0f), this->pos) * rotate_z * rotate_y * rotate_x;
 
     return model;
 }
+
+/***
+ * 
+ * CAMERA CLASS
+ * 
+ */
+
 
 Camera::Camera(float fov, float aspectRatio, float nearPlane, float farPlane, glm::vec3 pos, float maxYaw, float maxPitch, float yaw, float pitch) : pos(pos), maxYaw(maxYaw), maxPitch(maxPitch), yaw(yaw), pitch(pitch) {
     this->projection = glm::perspective(glm::radians(fov), aspectRatio, nearPlane, farPlane);

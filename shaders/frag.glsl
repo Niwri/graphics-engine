@@ -3,7 +3,6 @@
 
 struct PointLight {
     vec3 position;
-    vec3 direction;
     vec3 color;
     float intensity;
 };
@@ -19,7 +18,7 @@ uniform vec3 color;
 uniform sampler2D ourTexture;
 uniform float colorMix; // 0.0 = only color, 1.0 = only texture
 
-uniform PointLight pointtLights[MAX_LIGHTS];
+uniform PointLight pointLights[MAX_LIGHTS];
 uniform int numPointLights;
 
 void main()
@@ -29,20 +28,18 @@ void main()
     vec4 currColor = mix(vertColor, texColor, colorMix);
 
     vec3 result = vec3(0.0);
-    for (int i = 0; i < numLights; ++i) {
+
+
+    for (int i = 0; i < numPointLights; ++i) {
         vec3 lightDir = vec3(0.0);
-        if(lights[i].isDirectional == false) {
-            lightDir = normalize(lights[i].position - FragPos);
-        } else {
-            lightDir = lights[i].direction;
-        }
+        lightDir = normalize(pointLights[i].position - FragPos);
         float diff = max(dot(normal, lightDir), 0.0);
-        result += lights[i].color * diff * lights[i].intensity;
+        result += pointLights[i].color * diff * pointLights[i].intensity;
+    }
+
+    if(numPointLights > 0) {
+        currColor *= vec4(result, 1);
     }
 
     FragColor = currColor;
-
-    if(numLights > 0) {
-        FragColor *= vec4(result, 1);
-    }
 }
